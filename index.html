@@ -102,6 +102,7 @@
 
 <script>
 "use strict";
+const PAGE_VERSION = "v3";
 const tg = window.Telegram && window.Telegram.WebApp;
 const TITLES = { home: "Обзор", questions: "Вопросы", tasks: "Задачи", claude: "Claude" };
 const COMMANDS = [["status", "📊 Статус"], ["tasks", "⚙️ Задачи"], ["limits", "💳 Лимиты"], ["errors", "⚠️ Ошибки"],
@@ -199,7 +200,12 @@ setup();
 readSnapshot().then(s => {
   if (s) render(s);
   else document.getElementById("stamp").textContent = "Нет данных: откройте панель командой /app в боте";
-}).catch(() => { document.getElementById("stamp").textContent = "Снимок повреждён: откройте панель заново (/app)"; });
+}).catch(e => {
+  // Diagnostics only (no data): what failed and what the address looked like.
+  const h = (window.__snapHash || "").replace(/^#/, "");
+  document.getElementById("stamp").textContent = "Снимок не прочитан (" + PAGE_VERSION + "): " + (e && e.name) + ": " +
+    (e && e.message) + " | частей: " + h.split("&").length + ", длина: " + h.length + ", начало: " + h.slice(0, 1);
+});
 </script>
 </body>
 </html>
