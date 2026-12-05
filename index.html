@@ -27,6 +27,13 @@
   header { padding: 18px 20px 6px; }
   h1 { margin: 0; font: 700 34px/1.1 -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; letter-spacing: -.02em; }
   .sub { color: var(--hint); font-size: 14px; margin-top: 4px; }
+  header { display: flex; align-items: flex-start; gap: 12px; }
+  header .hd { flex: 1; min-width: 0; }
+  .refresh { border: 0; border-radius: 20px; padding: 8px 14px; margin-top: 6px; cursor: pointer;
+    font: 600 15px -apple-system, sans-serif; color: var(--accent); background: var(--glass);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--hint) 30%, transparent); }
+  .refresh:active { transform: scale(.96); opacity: .8; }
   section { display: none; }
   section.on { display: block; animation: rise .28s cubic-bezier(.2,.8,.2,1); }
   @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -73,8 +80,11 @@
 </head>
 <body>
 <header>
-  <h1 id="title">Обзор</h1>
-  <div class="sub" id="stamp"></div>
+  <div class="hd">
+    <h1 id="title">Обзор</h1>
+    <div class="sub" id="stamp"></div>
+  </div>
+  <button class="refresh" id="refresh" aria-label="Обновить данные">↻ Обновить</button>
 </header>
 
 <section id="home" class="on">
@@ -94,7 +104,7 @@
   <div style="margin:0 16px"><button class="btn main" id="send">Отправить</button></div>
   <div class="cap">Команды бота</div>
   <div class="cmds" id="cmds"></div>
-  <div class="note">Действие уходит боту в чат, панель закрывается. Свежие данные: команда /app.</div>
+  <div class="note">Действие уходит боту в чат, панель закрывается. Свежие данные: «↻ Обновить» вверху или /app.</div>
 </section>
 
 <nav id="nav">
@@ -106,7 +116,7 @@
 
 <script>
 "use strict";
-const PAGE_VERSION = "v6";
+const PAGE_VERSION = "v7";
 const tg = window.Telegram && window.Telegram.WebApp;
 const TITLES = { home: "Обзор", questions: "Вопросы", tasks: "Задачи", claude: "Claude" };
 const COMMANDS = [["status", "📊 Статус"], ["tasks", "⚙️ Задачи"], ["limits", "💳 Лимиты"], ["errors", "⚠️ Ошибки"],
@@ -201,6 +211,8 @@ function setup() {
   });
   const cmds = document.getElementById("cmds");
   for (const [c, label] of COMMANDS) { const b = el("button", "btn", label); b.onclick = () => send({ a: "cmd", c }); cmds.append(b); }
+  // Fresh data: the bot answers with a new "📱 Панель" button carrying a new snapshot (the page has no server).
+  document.getElementById("refresh").onclick = () => send({ a: "refresh" });
   document.getElementById("send").onclick = () => {
     const text = document.getElementById("msg").value.trim();
     if (text) send({ a: "msg", text: text.slice(0, 3500) });
