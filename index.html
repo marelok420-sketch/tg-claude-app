@@ -102,7 +102,7 @@
 
 <script>
 "use strict";
-const PAGE_VERSION = "v4";
+const PAGE_VERSION = "v5";
 const tg = window.Telegram && window.Telegram.WebApp;
 const TITLES = { home: "Обзор", questions: "Вопросы", tasks: "Задачи", claude: "Claude" };
 const COMMANDS = [["status", "📊 Статус"], ["tasks", "⚙️ Задачи"], ["limits", "💳 Лимиты"], ["errors", "⚠️ Ошибки"],
@@ -133,7 +133,8 @@ async function readSnapshot() {
   // Telegram adds its own launch parameters to the same "#" part ("&tgWebAppData=…", "&tgWebAppVersion=…"),
   // and telegram-web-app.js may rewrite the hash: take the snapshot part (no "=") from the address as opened.
   const full = (window.__snapHash !== undefined ? window.__snapHash : location.hash).replace(/^#/, "");
-  const h = full.split("&").find(p => /^[zj][A-Za-z0-9_-]+$/.test(p)) || "";
+  // Telegram joins its parameters with "&" on some clients and with "?" on iOS: split on both.
+  const h = full.split(/[&?]/).find(p => /^[zj][A-Za-z0-9_-]+$/.test(p)) || "";
   if (h.length < 2) return null;
   if (h[0] === "z" && typeof DecompressionStream === "undefined") throw new Error("no DecompressionStream");
   const b64 = h.slice(1).replace(/-/g, "+").replace(/_/g, "/");
@@ -202,7 +203,7 @@ readSnapshot().then(s => {
   else {
     // Diagnostics only: names of the parameters in the address, never their values.
     const h = (window.__snapHash || "").replace(/^#/, "");
-    const keys = h.split("&").map(p => p.includes("=") ? p.split("=")[0] : (p ? p[0] + "…(" + p.length + ")" : "")).join(", ");
+    const keys = h.split(/[&?]/).map(p => p.includes("=") ? p.split("=")[0] : (p ? p[0] + "…(" + p.length + ")" : "")).join(", ");
     document.getElementById("stamp").textContent = "Нет снимка (" + PAGE_VERSION + "). В адресе после #: [" + keys +
       "], ?: " + location.search.length + ", открыто: " + ((tg && tg.platform) || "?") + "/" + ((tg && tg.version) || "?");
   }
