@@ -38,6 +38,10 @@
   .row .k { flex: 1; min-width: 0; }
   .row .v { color: var(--hint); font-variant-numeric: tabular-nums; }
   .row.wrap { display: block; white-space: pre-wrap; font-size: 15px; }
+  .row .k { overflow-wrap: anywhere; }
+  .row .v { flex: 0 1 auto; max-width: 55%; text-align: right; overflow-wrap: anywhere; }
+  .row.stack { display: block; }
+  .row.stack .v { max-width: none; text-align: left; font-size: 15px; margin-top: 2px; }
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 16px 0; }
   .tile { background: var(--card); border-radius: var(--radius); padding: 14px 16px; }
   .tile b { display: block; font: 700 28px/1.1 -apple-system, "SF Pro Display", sans-serif; font-variant-numeric: tabular-nums; }
@@ -102,7 +106,7 @@
 
 <script>
 "use strict";
-const PAGE_VERSION = "v5";
+const PAGE_VERSION = "v6";
 const tg = window.Telegram && window.Telegram.WebApp;
 const TITLES = { home: "Обзор", questions: "Вопросы", tasks: "Задачи", claude: "Claude" };
 const COMMANDS = [["status", "📊 Статус"], ["tasks", "⚙️ Задачи"], ["limits", "💳 Лимиты"], ["errors", "⚠️ Ошибки"],
@@ -115,7 +119,14 @@ function el(tag, cls, text) {
   if (text !== undefined) e.textContent = String(text);
   return e;
 }
-function row(k, v) { const r = el("div", "row"); r.append(el("div", "k", k)); if (v !== undefined) r.append(el("div", "v", v)); return r; }
+function row(k, v) {
+  // a long value goes under its name instead of squeezing next to it
+  const long = v !== undefined && String(v).length > 14;
+  const r = el("div", long ? "row stack" : "row");
+  r.append(el("div", "k", k));
+  if (v !== undefined) r.append(el("div", "v", v));
+  return r;
+}
 function fmt(n) { return Number(n).toLocaleString("ru-RU"); }
 
 function send(action) {
