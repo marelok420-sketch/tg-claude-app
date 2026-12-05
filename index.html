@@ -89,7 +89,6 @@
 
 <section id="home" class="on">
   <div class="tiles" id="tiles"></div>
-  <div class="cap">Профили</div><div class="group" id="profiles"></div>
   <div class="cap">Регионы</div><div class="group" id="regions"></div>
   <div class="cap">Соцсети</div><div class="group" id="social"></div>
   <div class="cap">Лимиты</div><div class="group" id="limits"></div>
@@ -121,7 +120,7 @@
 
 <script>
 "use strict";
-const PAGE_VERSION = "v9";
+const PAGE_VERSION = "v10";
 const tg = window.Telegram && window.Telegram.WebApp;
 const TITLES = { home: "Обзор", questions: "Вопросы", tasks: "Задачи", claude: "Claude" };
 const COMMANDS = [["status", "📊 Статус"], ["tasks", "⚙️ Задачи"], ["limits", "💳 Лимиты"], ["errors", "⚠️ Ошибки"],
@@ -179,7 +178,7 @@ function render(s) {
   for (const [n, label] of s.tiles || []) {
     const t = el("div", "tile"); t.append(el("b", "", fmt(n)), el("span", "", label)); tiles.append(t);
   }
-  for (const [id, key] of [["profiles", "prof"], ["regions", "reg"]]) {
+  for (const [id, key] of [["regions", "reg"]]) {  // profiles = the tiles above, not repeated
     const g = document.getElementById(id);
     for (const [k, v] of s[key] || []) g.append(row(k, fmt(v)));
   }
