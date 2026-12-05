@@ -6,6 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Панель Claude</title>
 <!-- The only external script: Telegram's own Mini App library (theme, sendData). No analytics, no other requests. -->
+<script>window.__snapHash = location.hash;  /* before Telegram's script can touch it */</script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
@@ -128,8 +129,12 @@ function send(action) {
 
 async function readSnapshot() {
   // The bot puts the state after "#": that part of the address is never sent to the page's server.
-  const h = location.hash.slice(1);
+  // Telegram adds its own launch parameters to the same "#" part ("&tgWebAppData=…", "&tgWebAppVersion=…"),
+  // and telegram-web-app.js may rewrite the hash: take the snapshot part (no "=") from the address as opened.
+  const full = (window.__snapHash !== undefined ? window.__snapHash : location.hash).replace(/^#/, "");
+  const h = full.split("&").find(p => /^[zj][A-Za-z0-9_-]+$/.test(p)) || "";
   if (h.length < 2) return null;
+  if (h[0] === "z" && typeof DecompressionStream === "undefined") throw new Error("no DecompressionStream");
   const b64 = h.slice(1).replace(/-/g, "+").replace(/_/g, "/");
   const bytes = Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), c => c.charCodeAt(0));
   let raw = bytes;
