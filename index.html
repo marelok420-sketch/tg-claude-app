@@ -91,6 +91,7 @@
   <div class="tiles" id="tiles"></div>
   <div class="cap">Профили</div><div class="group" id="profiles"></div>
   <div class="cap">Регионы</div><div class="group" id="regions"></div>
+  <div class="cap">Соцсети</div><div class="group" id="social"></div>
   <div class="cap">Лимиты</div><div class="group" id="limits"></div>
 </section>
 
@@ -116,7 +117,7 @@
 
 <script>
 "use strict";
-const PAGE_VERSION = "v7";
+const PAGE_VERSION = "v8";
 const tg = window.Telegram && window.Telegram.WebApp;
 const TITLES = { home: "Обзор", questions: "Вопросы", tasks: "Задачи", claude: "Claude" };
 const COMMANDS = [["status", "📊 Статус"], ["tasks", "⚙️ Задачи"], ["limits", "💳 Лимиты"], ["errors", "⚠️ Ошибки"],
@@ -178,6 +179,8 @@ function render(s) {
     const g = document.getElementById(id);
     for (const [k, v] of s[key] || []) g.append(row(k, fmt(v)));
   }
+  const soc = document.getElementById("social");
+  for (const [k, v] of s.soc || []) soc.append(row(k, v));
   const lim = document.getElementById("limits");
   for (const [k, v] of s.lim || []) lim.append(row(k, v));
 
