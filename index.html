@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="referrer" content="no-referrer">
+<title>Панель Claude</title>
+<!-- The only external script: Telegram's own Mini App library (theme, sendData). No analytics, no other requests. -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --card: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
+    --text: var(--tg-theme-text-color, #000000);
+    --hint: var(--tg-theme-hint-color, #8e8e93);
+    --accent: var(--tg-theme-button-color, #007aff);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --sep: color-mix(in srgb, var(--hint) 28%, transparent);
+    --glass: color-mix(in srgb, var(--card) 62%, transparent);
+    --radius: 22px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom)); }
+  header { padding: 18px 20px 6px; }
+  h1 { margin: 0; font: 700 34px/1.1 -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; letter-spacing: -.02em; }
+  .sub { color: var(--hint); font-size: 14px; margin-top: 4px; }
+  section { display: none; }
+  section.on { display: block; animation: rise .28s cubic-bezier(.2,.8,.2,1); }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .cap { color: var(--hint); font-size: 13px; text-transform: uppercase; letter-spacing: .02em; margin: 22px 36px 7px; }
+  .group { background: var(--card); border-radius: var(--radius); margin: 0 16px; overflow: hidden;
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--hint) 12%, transparent); }
+  .row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 11px 18px; position: relative; }
+  .row + .row::before { content: ""; position: absolute; top: 0; left: 18px; right: 0; height: .5px; background: var(--sep); }
+  .row .k { flex: 1; min-width: 0; }
+  .row .v { color: var(--hint); font-variant-numeric: tabular-nums; }
+  .row.wrap { display: block; white-space: pre-wrap; font-size: 15px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 16px 0; }
+  .tile { background: var(--card); border-radius: var(--radius); padding: 14px 16px; }
+  .tile b { display: block; font: 700 28px/1.1 -apple-system, "SF Pro Display", sans-serif; font-variant-numeric: tabular-nums; }
+  .tile span { color: var(--hint); font-size: 13px; }
+  .q { padding: 16px 18px; }
+  .q + .q { border-top: .5px solid var(--sep); }
+  .q p { margin: 0 0 12px; white-space: pre-wrap; font-size: 15px; }
+  .btn { display: block; width: 100%; border: 0; border-radius: 14px; padding: 13px 14px; margin-top: 8px;
+    font: 600 16px -apple-system, sans-serif; background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent); text-align: center; cursor: pointer; }
+  .btn.main { background: var(--accent); color: var(--accent-text); }
+  .btn:active { transform: scale(.98); opacity: .8; }
+  .cmds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 16px; }
+  .cmds .btn { margin: 0; background: var(--card); color: var(--text); font-weight: 500; }
+  textarea { width: 100%; min-height: 120px; border: 0; outline: 0; resize: vertical; background: transparent;
+    color: var(--text); font: inherit; padding: 14px 18px; }
+  .empty { color: var(--hint); text-align: center; padding: 22px 18px; font-size: 15px; }
+  .note { color: var(--hint); font-size: 13px; margin: 8px 36px 0; }
+  nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom));
+    display: flex; gap: 2px; padding: 5px; border-radius: 30px; background: var(--glass);
+    -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+    box-shadow: 0 8px 30px rgba(0,0,0,.14), inset 0 0 0 .5px color-mix(in srgb, var(--hint) 30%, transparent); }
+  nav button { border: 0; background: transparent; color: var(--hint); border-radius: 24px; padding: 7px 14px 6px;
+    font: 500 11px -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+  nav button i { font-style: normal; font-size: 20px; line-height: 1; }
+  nav button.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); }
+  .badge { background: #ff3b30; color: #fff; border-radius: 9px; font-size: 11px; padding: 0 5px; margin-left: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Обзор</h1>
+  <div class="sub" id="stamp"></div>
+</header>
+
+<section id="home" class="on">
+  <div class="tiles" id="tiles"></div>
+  <div class="cap">Профили</div><div class="group" id="profiles"></div>
+  <div class="cap">Регионы</div><div class="group" id="regions"></div>
+  <div class="cap">Лимиты</div><div class="group" id="limits"></div>
+</section>
+
+<section id="questions"><div class="cap">Ждут ответа</div><div class="group" id="qlist"></div></section>
+
+<section id="tasks"><div class="cap">Сейчас</div><div class="group" id="tlist"></div></section>
+
+<section id="claude">
+  <div class="cap">Сообщение Claude</div>
+  <div class="group"><textarea id="msg" placeholder="Задача или вопрос для Claude…"></textarea></div>
+  <div style="margin:0 16px"><button class="btn main" id="send">Отправить</button></div>
+  <div class="cap">Команды бота</div>
+  <div class="cmds" id="cmds"></div>
+  <div class="note">Действие уходит боту в чат, панель закрывается. Свежие данные: команда /app.</div>
+</section>
+
+<nav id="nav">
+  <button data-s="home" class="on"><i>◉</i>Обзор</button>
+  <button data-s="questions"><i>?</i><span>Вопросы<span id="qbadge"></span></span></button>
+  <button data-s="tasks"><i>⚙︎</i>Задачи</button>
+  <button data-s="claude"><i>✎</i>Claude</button>
+</nav>
+
+<script>
+"use strict";
+const tg = window.Telegram && window.Telegram.WebApp;
+const TITLES = { home: "Обзор", questions: "Вопросы", tasks: "Задачи", claude: "Claude" };
+const COMMANDS = [["status", "📊 Статус"], ["tasks", "⚙️ Задачи"], ["limits", "💳 Лимиты"], ["errors", "⚠️ Ошибки"],
+                  ["export", "📄 Выгрузка xlsx"], ["digest", "🗞 Дайджест"]];
+
+// All text from the snapshot goes in through textContent only: nothing is parsed as HTML.
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = String(text);
+  return e;
+}
+function row(k, v) { const r = el("div", "row"); r.append(el("div", "k", k)); if (v !== undefined) r.append(el("div", "v", v)); return r; }
+function fmt(n) { return Number(n).toLocaleString("ru-RU"); }
+
+function send(action) {
+  // sendData works when the panel was opened by the bot's keyboard button; it closes the panel.
+  if (!tg || tg.platform === "unknown") {
+    alert("Откройте панель кнопкой «📱 Панель» из бота (команда /app).");
+    return;
+  }
+  if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+  tg.sendData(JSON.stringify(action));
+}
+
+async function readSnapshot() {
+  // The bot puts the state after "#": that part of the address is never sent to the page's server.
+  const h = location.hash.slice(1);
+  if (h.length < 2) return null;
+  const b64 = h.slice(1).replace(/-/g, "+").replace(/_/g, "/");
+  const bytes = Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), c => c.charCodeAt(0));
+  let raw = bytes;
+  if (h[0] === "z") {
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"));
+    raw = new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  return JSON.parse(new TextDecoder().decode(raw));
+}
+
+function render(s) {
+  document.getElementById("stamp").textContent = "Снимок на " + s.t;
+  const tiles = document.getElementById("tiles");
+  for (const [n, label] of s.tiles || []) {
+    const t = el("div", "tile"); t.append(el("b", "", fmt(n)), el("span", "", label)); tiles.append(t);
+  }
+  for (const [id, key] of [["profiles", "prof"], ["regions", "reg"]]) {
+    const g = document.getElementById(id);
+    for (const [k, v] of s[key] || []) g.append(row(k, fmt(v)));
+  }
+  const lim = document.getElementById("limits");
+  for (const [k, v] of s.lim || []) lim.append(row(k, v));
+
+  const ql = document.getElementById("qlist");
+  const qs = s.q || [];
+  if (!qs.length) ql.append(el("div", "empty", "Открытых вопросов нет"));
+  for (const q of qs) {
+    const box = el("div", "q");
+    box.append(el("p", "", q.t));
+    (q.o || []).forEach((opt, i) => {
+      const b = el("button", "btn", opt);
+      b.onclick = () => send({ a: "ans", q: q.id, i });
+      box.append(b);
+    });
+    if (!(q.o || []).length) box.append(el("div", "note", "Ответ текстом — во вкладке Claude."));
+    ql.append(box);
+  }
+  if (qs.length) document.getElementById("qbadge").append(el("span", "badge", qs.length));
+
+  const tl = document.getElementById("tlist");
+  if (!(s.tk || []).length) tl.append(el("div", "empty", "Фоновых задач нет"));
+  for (const line of s.tk || []) { const r = el("div", "row wrap", line); tl.append(r); }
+}
+
+function setup() {
+  document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+    document.querySelectorAll("section").forEach(x => x.classList.toggle("on", x.id === b.dataset.s));
+    document.getElementById("title").textContent = TITLES[b.dataset.s];
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+  });
+  const cmds = document.getElementById("cmds");
+  for (const [c, label] of COMMANDS) { const b = el("button", "btn", label); b.onclick = () => send({ a: "cmd", c }); cmds.append(b); }
+  document.getElementById("send").onclick = () => {
+    const text = document.getElementById("msg").value.trim();
+    if (text) send({ a: "msg", text: text.slice(0, 3500) });
+  };
+  if (tg) { tg.ready(); tg.expand(); }
+}
+
+setup();
+readSnapshot().then(s => {
+  if (s) render(s);
+  else document.getElementById("stamp").textContent = "Нет данных: откройте панель командой /app в боте";
+}).catch(() => { document.getElementById("stamp").textContent = "Снимок повреждён: откройте панель заново (/app)"; });
+</script>
+</body>
+</html>
