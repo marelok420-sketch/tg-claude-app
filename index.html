@@ -97,7 +97,11 @@
 
 <section id="questions"><div class="cap">Ждут ответа</div><div class="group" id="qlist"></div></section>
 
-<section id="tasks"><div class="cap">Сейчас</div><div class="group" id="tlist"></div></section>
+<section id="tasks">
+  <div class="cap">▶︎ Сейчас</div><div class="group" id="tnow"></div>
+  <div class="cap">✓ Завершено</div><div class="group" id="tdone"></div>
+  <div class="cap">◷ Запланировано</div><div class="group" id="tplan"></div>
+</section>
 
 <section id="claude">
   <div class="cap">Сообщение Claude</div>
@@ -117,7 +121,7 @@
 
 <script>
 "use strict";
-const PAGE_VERSION = "v8";
+const PAGE_VERSION = "v9";
 const tg = window.Telegram && window.Telegram.WebApp;
 const TITLES = { home: "Обзор", questions: "Вопросы", tasks: "Задачи", claude: "Claude" };
 const COMMANDS = [["status", "📊 Статус"], ["tasks", "⚙️ Задачи"], ["limits", "💳 Лимиты"], ["errors", "⚠️ Ошибки"],
@@ -200,9 +204,14 @@ function render(s) {
   }
   if (qs.length) document.getElementById("qbadge").append(el("span", "badge", qs.length));
 
-  const tl = document.getElementById("tlist");
-  if (!(s.tk || []).length) tl.append(el("div", "empty", "Фоновых задач нет"));
-  for (const line of s.tk || []) { const r = el("div", "row wrap", line); tl.append(r); }
+  const tk = Array.isArray(s.tk) ? { now: s.tk } : (s.tk || {});
+  for (const [id, key, none] of [["tnow", "now", "Сейчас ничего не запущено"],
+                                 ["tdone", "done", "За последние 6 часов ничего не завершилось"],
+                                 ["tplan", "plan", "Планов нет"]]) {
+    const g = document.getElementById(id);
+    if (!(tk[key] || []).length) g.append(el("div", "empty", none));
+    for (const line of tk[key] || []) g.append(el("div", "row wrap", line));
+  }
 }
 
 function setup() {
