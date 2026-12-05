@@ -102,7 +102,7 @@
 
 <script>
 "use strict";
-const PAGE_VERSION = "v3";
+const PAGE_VERSION = "v4";
 const tg = window.Telegram && window.Telegram.WebApp;
 const TITLES = { home: "Обзор", questions: "Вопросы", tasks: "Задачи", claude: "Claude" };
 const COMMANDS = [["status", "📊 Статус"], ["tasks", "⚙️ Задачи"], ["limits", "💳 Лимиты"], ["errors", "⚠️ Ошибки"],
@@ -199,7 +199,13 @@ function setup() {
 setup();
 readSnapshot().then(s => {
   if (s) render(s);
-  else document.getElementById("stamp").textContent = "Нет данных: откройте панель командой /app в боте";
+  else {
+    // Diagnostics only: names of the parameters in the address, never their values.
+    const h = (window.__snapHash || "").replace(/^#/, "");
+    const keys = h.split("&").map(p => p.includes("=") ? p.split("=")[0] : (p ? p[0] + "…(" + p.length + ")" : "")).join(", ");
+    document.getElementById("stamp").textContent = "Нет снимка (" + PAGE_VERSION + "). В адресе после #: [" + keys +
+      "], ?: " + location.search.length + ", открыто: " + ((tg && tg.platform) || "?") + "/" + ((tg && tg.version) || "?");
+  }
 }).catch(e => {
   // Diagnostics only (no data): what failed and what the address looked like.
   const h = (window.__snapHash || "").replace(/^#/, "");
