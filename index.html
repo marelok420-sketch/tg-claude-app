@@ -94,11 +94,12 @@
   <div class="cap">Лимиты</div><div class="group" id="limits"></div>
 </section>
 
-<section id="questions"><div class="cap">Ждут ответа</div><div class="group" id="qlist"></div></section>
-
-<section id="tasks">
+<section id="work">
   <div class="cap">▶︎ Сейчас</div><div class="group" id="tnow"></div>
-  <div class="cap">✓ Завершено</div><div class="group" id="tdone"></div>
+  <div class="cap">✓ Выполнено</div><div class="group" id="tdone"></div>
+</section>
+
+<section id="plan">
   <div class="cap">◷ Запланировано</div><div class="group" id="tplan"></div>
 </section>
 
@@ -113,16 +114,16 @@
 
 <nav id="nav">
   <button data-s="home" class="on"><i>◉</i>Обзор</button>
-  <button data-s="questions"><i>?</i><span>Вопросы<span id="qbadge"></span></span></button>
-  <button data-s="tasks"><i>⚙︎</i>Задачи</button>
+  <button data-s="work"><i>▶︎</i>В работе</button>
+  <button data-s="plan"><i>◷</i>Запланировано</button>
   <button data-s="claude"><i>✎</i>Claude</button>
 </nav>
 
 <script>
 "use strict";
-const PAGE_VERSION = "v10";
+const PAGE_VERSION = "v11";
 const tg = window.Telegram && window.Telegram.WebApp;
-const TITLES = { home: "Обзор", questions: "Вопросы", tasks: "Задачи", claude: "Claude" };
+const TITLES = { home: "Обзор", work: "В работе", plan: "Запланировано", claude: "Claude" };
 const COMMANDS = [["status", "📊 Статус"], ["tasks", "⚙️ Задачи"], ["limits", "💳 Лимиты"], ["errors", "⚠️ Ошибки"],
                   ["export", "📄 Выгрузка xlsx"], ["digest", "🗞 Дайджест"]];
 
@@ -186,22 +187,6 @@ function render(s) {
   for (const [k, v] of s.soc || []) soc.append(row(k, v));
   const lim = document.getElementById("limits");
   for (const [k, v] of s.lim || []) lim.append(row(k, v));
-
-  const ql = document.getElementById("qlist");
-  const qs = s.q || [];
-  if (!qs.length) ql.append(el("div", "empty", "Открытых вопросов нет"));
-  for (const q of qs) {
-    const box = el("div", "q");
-    box.append(el("p", "", q.t));
-    (q.o || []).forEach((opt, i) => {
-      const b = el("button", "btn", opt);
-      b.onclick = () => send({ a: "ans", q: q.id, i });
-      box.append(b);
-    });
-    if (!(q.o || []).length) box.append(el("div", "note", "Ответ текстом — во вкладке Claude."));
-    ql.append(box);
-  }
-  if (qs.length) document.getElementById("qbadge").append(el("span", "badge", qs.length));
 
   const tk = Array.isArray(s.tk) ? { now: s.tk } : (s.tk || {});
   for (const [id, key, none] of [["tnow", "now", "Сейчас ничего не запущено"],
