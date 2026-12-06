@@ -79,6 +79,7 @@
   nav button i { font-style: normal; font-size: 20px; line-height: 1; }
   nav button.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); }
   .badge { background: #ff3b30; color: #fff; border-radius: 9px; font-size: 11px; padding: 0 5px; margin-left: 2px; }
+  .sub.old { color: #e0822d; }
 </style>
 </head>
 <body>
@@ -87,7 +88,6 @@
     <h1 id="title">Обзор</h1>
     <div class="sub" id="stamp"></div>
   </div>
-  <button class="refresh" id="refresh" aria-label="Обновить данные">↻ Обновить</button>
 </header>
 
 <section id="home" class="on">
@@ -112,7 +112,7 @@
   <div style="margin:0 16px"><button class="btn main" id="send">Отправить</button></div>
   <div class="cap">Команды бота</div>
   <div class="cmds" id="cmds"></div>
-  <div class="note">Действие уходит боту в чат, панель закрывается. Самые свежие данные — в кнопке «Панель» слева от поля ввода: бот обновляет её каждые 3 минуты.</div>
+  <div class="note">Действие уходит боту в чат, панель закрывается. Данные обновляются сами: кнопка «Панель» слева от поля ввода всегда открывает данные не старше минуты.</div>
 </section>
 
 <nav id="nav">
@@ -124,8 +124,8 @@
 
 <script>
 "use strict";
-const PAGE_VERSION = "v12";
-// Opened from the chat's menu button «Панель» (the bot refreshes its data every 3 min): that launch mode has a
+const PAGE_VERSION = "v13";
+// Opened from the chat's menu button «Панель» (the bot refreshes its data every minute): that launch mode has a
 // query_id and no sendData, so actions go back as t.me/<bot>?start=<cmd> links instead.
 const MENU_MODE = !!(window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe &&
                      Telegram.WebApp.initDataUnsafe.query_id);
@@ -164,10 +164,10 @@ function send(action) {
       tg.openTelegramLink("https://t.me/" + SNAP.bu + "?start=" + encodeURIComponent(action.c));
       tg.close();
     } else if (action.a === "refresh") {
-      alert("Данные в этой панели обновляются сами каждые 3 минуты: закройте и снова откройте «Панель».");
+      (tg.showAlert || alert).call(tg, "Данные обновляются сами: закройте и снова откройте «Панель».");
     } else {
-      alert("Из панели, открытой кнопкой меню, сообщение не отправить. Напишите его боту в чат или откройте " +
-            "панель кнопкой «📱 Панель» под полем ввода.");
+      (tg.showAlert || alert).call(tg, "Из панели, открытой кнопкой меню, сообщение не отправить. Напишите его " +
+            "боту в чат или откройте панель кнопкой «📱 Панель» под полем ввода.");
     }
     return;
   }
@@ -195,7 +195,16 @@ async function readSnapshot() {
 
 function render(s) {
   SNAP = s;
-  document.getElementById("stamp").textContent = "Данные на " + s.t + (MENU_MODE ? " · обновляются сами" : "");
+  // Owner, bot 06.12.2026: fresh data on every open. The bot renews the menu button's snapshot every minute;
+  // a panel opened from an older keyboard button says so instead of pretending to be current.
+  const age = s.ts ? Math.max(0, Math.round((Date.now() / 1000 - s.ts) / 60)) : null;
+  const ageTxt = age === null ? "" : age < 1 ? " · только что" : " · " + age + " мин назад";
+  const st = document.getElementById("stamp");
+  st.textContent = "Данные на " + s.t + ageTxt;
+  if (age !== null && age > 3) {
+    st.textContent += " — устарели: откройте «Панель» слева от поля ввода, там данные не старше минуты";
+    st.classList.add("old");
+  }
   const tiles = document.getElementById("tiles");
   for (const [n, label] of s.tiles || []) {
     const t = el("div", "tile"); t.append(el("b", "", fmt(n)), el("span", "", label)); tiles.append(t);
@@ -229,7 +238,6 @@ function setup() {
   const cmds = document.getElementById("cmds");
   for (const [c, label] of COMMANDS) { const b = el("button", "btn", label); b.onclick = () => send({ a: "cmd", c }); cmds.append(b); }
   // Fresh data: the bot answers with a new "📱 Панель" button carrying a new snapshot (the page has no server).
-  document.getElementById("refresh").onclick = () => send({ a: "refresh" });
   document.getElementById("send").onclick = () => {
     const text = document.getElementById("msg").value.trim();
     if (text) send({ a: "msg", text: text.slice(0, 3500) });
