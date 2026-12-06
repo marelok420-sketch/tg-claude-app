@@ -112,7 +112,7 @@
   <div style="margin:0 16px"><button class="btn main" id="send">Отправить</button></div>
   <div class="cap">Команды бота</div>
   <div class="cmds" id="cmds"></div>
-  <div class="note">Действие уходит боту в чат, панель закрывается. Свежие данные: «↻ Обновить» вверху или /app.</div>
+  <div class="note">Действие уходит боту в чат, панель закрывается. Самые свежие данные — в кнопке «Панель» слева от поля ввода: бот обновляет её каждые 3 минуты.</div>
 </section>
 
 <nav id="nav">
@@ -124,7 +124,12 @@
 
 <script>
 "use strict";
-const PAGE_VERSION = "v11";
+const PAGE_VERSION = "v12";
+// Opened from the chat's menu button «Панель» (the bot refreshes its data every 3 min): that launch mode has a
+// query_id and no sendData, so actions go back as t.me/<bot>?start=<cmd> links instead.
+const MENU_MODE = !!(window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe &&
+                     Telegram.WebApp.initDataUnsafe.query_id);
+let SNAP = null;
 const tg = window.Telegram && window.Telegram.WebApp;
 const TITLES = { home: "Обзор", work: "В работе", plan: "Запланировано", claude: "Claude" };
 const COMMANDS = [["status", "📊 Статус"], ["tasks", "⚙️ Задачи"], ["limits", "💳 Лимиты"], ["errors", "⚠️ Ошибки"],
@@ -154,6 +159,18 @@ function send(action) {
     return;
   }
   if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+  if (MENU_MODE) {
+    if (action.a === "cmd" && SNAP && SNAP.bu) {
+      tg.openTelegramLink("https://t.me/" + SNAP.bu + "?start=" + encodeURIComponent(action.c));
+      tg.close();
+    } else if (action.a === "refresh") {
+      alert("Данные в этой панели обновляются сами каждые 3 минуты: закройте и снова откройте «Панель».");
+    } else {
+      alert("Из панели, открытой кнопкой меню, сообщение не отправить. Напишите его боту в чат или откройте " +
+            "панель кнопкой «📱 Панель» под полем ввода.");
+    }
+    return;
+  }
   tg.sendData(JSON.stringify(action));
 }
 
@@ -177,7 +194,8 @@ async function readSnapshot() {
 }
 
 function render(s) {
-  document.getElementById("stamp").textContent = "Снимок на " + s.t;
+  SNAP = s;
+  document.getElementById("stamp").textContent = "Данные на " + s.t + (MENU_MODE ? " · обновляются сами" : "");
   const tiles = document.getElementById("tiles");
   for (const [n, label] of s.tiles || []) {
     const t = el("div", "tile"); t.append(el("b", "", fmt(n)), el("span", "", label)); tiles.append(t);
