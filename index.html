@@ -112,7 +112,7 @@
   <div style="margin:0 16px"><button class="btn main" id="send">Отправить</button></div>
   <div class="cap">Команды бота</div>
   <div class="cmds" id="cmds"></div>
-  <div class="note">Действие уходит боту в чат, панель закрывается. Данные обновляются сами: кнопка «Панель» слева от поля ввода всегда открывает данные не старше минуты.</div>
+  <div class="note">Действие уходит боту в чат, панель закрывается. Свежие данные: команда /app — бот пришлёт кнопку «📱 Панель» с данными на эту минуту.</div>
 </section>
 
 <nav id="nav">
@@ -124,7 +124,7 @@
 
 <script>
 "use strict";
-const PAGE_VERSION = "v13";
+const PAGE_VERSION = "v14";
 // Opened from the chat's menu button «Панель» (the bot refreshes its data every minute): that launch mode has a
 // query_id and no sendData, so actions go back as t.me/<bot>?start=<cmd> links instead.
 const MENU_MODE = !!(window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe &&
@@ -202,7 +202,7 @@ function render(s) {
   const st = document.getElementById("stamp");
   st.textContent = "Данные на " + s.t + ageTxt;
   if (age !== null && age > 3) {
-    st.textContent += " — устарели: откройте «Панель» слева от поля ввода, там данные не старше минуты";
+    st.textContent += " — свежие данные: команда /app в чате";
     st.classList.add("old");
   }
   const tiles = document.getElementById("tiles");
